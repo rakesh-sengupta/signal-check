@@ -1,0 +1,809 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Signal Check</title>
+<meta name="description" content="Make-up quiz for Introduction to Neuroscience (Sessions 7-12): experiments on a personal model neuron, marked automatically into the teacher's Google Sheet.">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: a lab bench. Picture on the left, steps and readouts on the right; stacks on phones. */
+:root {
+  --bg: #F3F1EC; --panel: #FFFFFF; --ink: #1C2433; --muted: #5B6475; --rule: #D8D4CB;
+  --accent: #1F3A5F; --ok: #23665A; --warn: #A12F24; --stage: #FBFAF7; --grid: #E6E2D9;
+  --na: #B85A0E; --k: #6A3D9A; --trace: #1F3A5F; --ghost: #9AA6B8; --stim: #23665A;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", Arial, sans-serif;
+  --font-num: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12161E; --panel: #1A202B; --ink: #E8EAF0; --muted: #A3ABBA; --rule: #2E3646;
+    --accent: #9DB7DD; --ok: #6FC3AE; --warn: #F08A7E; --stage: #161B24; --grid: #273041;
+    --na: #F2994A; --k: #B79CE8; --trace: #E8EAF0; --ghost: #5D6A80; --stim: #6FC3AE;
+    color-scheme: dark;
+  }
+}
+html, body { min-height: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font-body); font-size: 17px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 10px;
+}
+*, *::before, *::after { box-sizing: border-box; }
+.app { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+.topbar { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; border-bottom: 2px solid var(--rule); padding-block: 4px 8px; }
+.topbar h1 { font-size: 1.05rem; margin: 0; color: var(--accent); letter-spacing: 0.02em; }
+.topbar .note { font-size: 0.85rem; color: var(--muted); }
+#jspsych-target { min-height: 70vh; display: flex; flex-direction: column; }
+
+/* jsPsych essentials (inlined) */
+.jspsych-display-element { display: flex; flex-direction: column; font-family: var(--font-body); font-size: 17px; line-height: 1.5; }
+.jspsych-display-element:focus { outline: none; }
+.jspsych-content-wrapper { display: flex; align-items: flex-start; margin: 0 auto; flex: 1 1 100%; width: 100%; }
+.jspsych-content { max-width: 100%; width: 100%; text-align: left; margin: 0 auto !important; }
+.jspsych-btn, .btn {
+  display: inline-block; font: 700 1rem var(--font-body); cursor: pointer;
+  padding: 12px 24px; border-radius: 10px; border: 2px solid var(--accent);
+  background: var(--accent); color: var(--bg); touch-action: manipulation;
+}
+.btn2 { font: 700 0.95rem var(--font-body); padding: 9px 16px; border-radius: 10px; border: 2px solid var(--accent); background: transparent; color: var(--accent); cursor: pointer; }
+.jspsych-btn:focus-visible, .btn:focus-visible, .btn2:focus-visible, input:focus-visible, button:focus-visible { outline: 3px solid var(--na); outline-offset: 2px; }
+.jspsych-html-button-response-btngroup { display: flex; justify-content: center; margin-top: 16px; }
+
+/* reading column */
+.read { max-width: 42rem; margin: 8px auto; display: flex; flex-direction: column; gap: 12px; }
+.read h2 { font-size: 1.6rem; line-height: 1.2; margin: 0; text-wrap: balance; }
+.read p { margin: 0; }
+.eyebrow { font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+.calm { background: var(--panel); border-left: 4px solid var(--ok); padding: 10px 14px; border-radius: 6px; }
+.partlist { margin: 0; padding-left: 1.3rem; display: flex; flex-direction: column; gap: 4px; }
+
+/* lab bench */
+.bench-head { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+.bench-head h2 { margin: 0; font-size: 1.45rem; line-height: 1.2; }
+.glance { background: var(--panel); border-left: 4px solid var(--na); padding: 8px 12px; border-radius: 6px; font-weight: 700; color: var(--accent); }
+.bench { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+@media (max-width: 860px) { .bench { grid-template-columns: minmax(0, 1fr); } }
+.card { background: var(--panel); border: 1px solid var(--rule); border-radius: 12px; padding: 12px 14px; min-width: 0; }
+.card h3 { margin: 0 0 8px; font-size: 0.95rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.plotwrap { position: relative; width: 100%; }
+canvas { display: block; width: 100%; background: var(--stage); border-radius: 8px; }
+.readout { margin-top: 8px; font-size: 1.05rem; font-weight: 700; min-height: 1.6em; }
+.readout .num { font-family: var(--font-num); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.85rem; color: var(--muted); margin-top: 6px; }
+.sw { display: inline-block; width: 18px; height: 4px; border-radius: 2px; vertical-align: middle; margin-right: 5px; }
+.ctrl { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+.ctrl label { font-weight: 700; display: flex; justify-content: space-between; gap: 8px; }
+.ctrl .val { font-family: var(--font-num); font-weight: 600; color: var(--accent); }
+input[type=range] { width: 100%; accent-color: var(--accent); min-height: 32px; }
+.toggle { display: flex; align-items: center; gap: 10px; padding: 6px 0; font-weight: 700; }
+.toggle input { width: 22px; height: 22px; accent-color: var(--warn); }
+.toggle small { font-weight: 400; color: var(--muted); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.steps { margin: 0; padding-left: 1.3rem; display: flex; flex-direction: column; gap: 3px; }
+.field { display: flex; flex-direction: column; gap: 3px; margin-bottom: 10px; }
+.field label { font-size: 0.95rem; }
+.field .inrow { display: flex; gap: 8px; align-items: center; }
+.field input { font: 600 1rem var(--font-num); width: 6.5rem; padding: 6px 8px; border-radius: 8px; border: 2px solid var(--rule); background: var(--stage); color: var(--ink); }
+.fb { font-size: 0.9rem; }
+.fb.ok { color: var(--ok); } .fb.hint { color: var(--warn); }
+.q { margin-bottom: 12px; }
+.q p { margin: 0 0 6px; font-weight: 700; }
+.opts { display: flex; flex-direction: column; gap: 6px; }
+.opt { text-align: left; font: 400 0.95rem var(--font-body); padding: 8px 12px; border-radius: 8px; border: 2px solid var(--rule); background: var(--stage); color: var(--ink); cursor: pointer; }
+.opt.right { border-color: var(--ok); }
+.opt.wrong { border-color: var(--warn); }
+.done { background: var(--panel); border: 1px dashed var(--ok); border-radius: 10px; padding: 8px 12px; font-size: 0.95rem; }
+.navrow { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.tiny { font-size: 0.82rem; color: var(--muted); }
+.copyline { font-family: var(--font-num); font-size: 0.98rem; background: var(--panel); border: 1px dashed var(--accent); border-radius: 8px; padding: 10px 12px; user-select: all; overflow-wrap: anywhere; }
+table.sum { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
+table.sum td { border-bottom: 1px solid var(--rule); padding: 6px 4px; vertical-align: top; }
+table.sum td.v { font-family: var(--font-num); text-align: right; white-space: nowrap; }
+.loadmsg { margin: auto; color: var(--muted); }
+/* ---- Split Lab additions ---- */
+.partcards { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 10px; }
+.partcard { background: var(--panel); border: 1px solid var(--rule); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.partcard h3 { margin: 0; font-size: 1.1rem; }
+.partcard .what { font-size: 0.95rem; color: var(--muted); margin: 0; }
+.partcard .status { font: 600 0.85rem var(--font-num); }
+.status.open { color: var(--ok); } .status.locked { color: var(--na); } .status.todo { color: var(--muted); }
+.form input[type=text], .form input:not([type]), .numin { font: 600 1.05rem var(--font-num); padding: 7px 9px; border-radius: 8px; border: 2px solid var(--rule); background: var(--stage); color: var(--ink); max-width: 100%; }
+.form .field input { width: 18rem; }
+.mcq { background: var(--panel); border: 1px solid var(--rule); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; }
+.mcq p { margin: 0 0 8px; font-weight: 700; }
+.mcq .qn { color: var(--accent); margin-right: 6px; }
+.mcq label { display: flex; gap: 10px; align-items: flex-start; padding: 7px 10px; border: 2px solid var(--rule); border-radius: 8px; margin: 5px 0; background: var(--stage); cursor: pointer; font-size: 0.97rem; }
+.mcq label:has(input:checked) { border-color: var(--accent); }
+.mcq input[type=radio] { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--accent); flex: 0 0 auto; }
+.mcq .mk { float: right; font: 600 0.8rem var(--font-num); color: var(--na); }
+.saved { font: 600 0.85rem var(--font-num); color: var(--ok); min-height: 1.2em; }
+.warnbox { background: var(--panel); border-left: 4px solid var(--warn); padding: 10px 14px; border-radius: 6px; }
+.cardbox { margin: 8px 0; border: 2px dashed var(--accent); border-radius: 10px; background: var(--stage); display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--accent); }
+/* divided visual field stage */
+.dvf { position: relative; width: 100%; height: min(58vh, 440px); background: var(--stage); border: 1px solid var(--rule); border-radius: 12px; overflow: hidden; user-select: none; -webkit-user-select: none; }
+.dvf .fix { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font: 700 28px var(--font-num); color: var(--ink); }
+.dvf .stim { position: absolute; top: 50%; transform: translateY(-50%); font-family: var(--font-num); font-weight: 600; color: var(--ink); white-space: nowrap; letter-spacing: 0.04em; }
+.dvf .msg { position: absolute; left: 0; right: 0; bottom: 12px; text-align: center; color: var(--muted); font-size: 0.95rem; padding: 0 10px; }
+.dvf .ask { position: absolute; left: 0; right: 0; top: 18%; text-align: center; font-weight: 700; font-size: 1.15rem; }
+.respbtns { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; margin-top: 10px; }
+.respbtns .btn, .respbtns .btn2 { min-width: 9rem; }
+.digits { display: grid; grid-template-columns: repeat(9, minmax(2.4rem, 1fr)); gap: 6px; max-width: 32rem; margin: 10px auto 0; }
+.digits button { font: 700 1.1rem var(--font-num); padding: 8px 0; border-radius: 8px; border: 2px solid var(--accent); background: var(--panel); color: var(--accent); cursor: pointer; }
+.progress { font: 600 0.85rem var(--font-num); color: var(--muted); }
+/* patient room */
+.room { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.scene { width: 100%; }
+.testlist { display: flex; flex-direction: column; gap: 6px; }
+.testbtn { text-align: left; font: 400 0.95rem var(--font-body); padding: 8px 10px; border-radius: 8px; border: 2px solid var(--rule); background: var(--stage); color: var(--ink); cursor: pointer; display: flex; gap: 8px; align-items: flex-start; }
+.testbtn.sel { border-color: var(--accent); box-shadow: inset 4px 0 0 var(--accent); }
+.testbtn .tick { font: 700 0.85rem var(--font-num); min-width: 3.2rem; color: var(--muted); }
+.testbtn .tick.ok { color: var(--ok); }
+.transcript { max-height: 16rem; overflow-y: auto; font-size: 0.95rem; display: flex; flex-direction: column; gap: 6px; }
+.transcript .line { border-left: 3px solid var(--rule); padding: 3px 8px; }
+.transcript .line.wj { border-color: var(--na); }
+.transcript .line .who { font-weight: 700; color: var(--muted); margin-right: 4px; }
+.tally { font: 700 1.2rem var(--font-num); color: var(--accent); }
+.predrow { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 10px; }
+.predrow label { display: flex; gap: 6px; align-items: center; padding: 6px 10px; border: 2px solid var(--rule); border-radius: 8px; background: var(--stage); cursor: pointer; font-size: 0.95rem; }
+.predrow label:has(input:checked) { border-color: var(--accent); }
+.locked { font-size: 0.88rem; color: var(--muted); }
+.subtitle { font-size: 0.82rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 700; margin: 10px 0 4px; }
+.codebox { font: 500 0.78rem var(--font-num); width: 100%; min-height: 7rem; border-radius: 8px; border: 1px dashed var(--accent); background: var(--stage); color: var(--ink); padding: 8px; overflow-wrap: anywhere; }
+.checklist { margin: 0; padding-left: 1.2rem; }
+.checklist li.ok { color: var(--ok); } .checklist li.no { color: var(--warn); }
+@media (max-height: 520px) { .dvf { height: 70vh; } }
+/* ---- Signal Check additions ---- */
+.topbar .clock { font: 700 1.1rem var(--font-num); color: var(--accent); }
+.topbar .clock.low { color: var(--warn); }
+.noselect { user-select: none; -webkit-user-select: none; }
+.timebar { height: 10px; background: var(--grid); border-radius: 6px; overflow: hidden; }
+.timebar > div { height: 100%; background: var(--ok); transition: width 0.4s linear; }
+.timebar > div.low { background: var(--warn); }
+#toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 10px; opacity: 0; transition: opacity 0.3s; pointer-events: none; font-weight: 700; z-index: 10; }
+.num { font-family: var(--font-num); }
+select.numin { font: 600 1rem var(--font-body); min-width: 16rem; }
+.form .field input { width: 18rem; }
+code { font-family: var(--font-num); }
+.field input[type=radio] { width: auto; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <h1>Signal Check</h1>
+    <span class="note">Introduction to Neuroscience · make-up quiz, Sessions 7–12</span>
+    <span class="clock" id="clock"></span>
+  </header>
+  <div id="app-target"><p class="loadmsg">Loading…</p></div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+/* ==========================================================================
+   Signal Check: shared model code.
+   The same file runs in the student page (to draw the simulations) and in the
+   Google Apps Script (to re-score from the raw answers). It holds NO answers:
+   the hidden parameters come from a seed that only the Apps Script can make
+   (from its SECRET and the roll number), and the marking rules live only in
+   the Apps Script.
+   ========================================================================== */
+var SC = (function () {
+  "use strict";
+
+  function fnv(str) {
+    var h = 0x811c9dc5;
+    for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+    return h >>> 0;
+  }
+  function hex(n) { return ("0000000" + (n >>> 0).toString(16)).slice(-8); }
+  function rng(seedInt) { // mulberry32
+    var a = seedInt >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      var t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function r2(x, step) { return Math.round(x / step) * step; }
+  function fix(x, d) { return Number(x.toFixed(d)); }
+
+  var DRUGS = ["agonist", "antagonist", "blocker", "inactive"];
+
+  /* Hidden, per-student parameters. Seed comes from the Apps Script. */
+  function params(seed) {
+    var r = rng(fnv(String(seed) + "|params"));
+    var P = {};
+    // A1 threshold (stimulus strength units, 0-10)
+    P.thr = fix(r2(3 + 4 * r(), 0.05), 2);
+    // A2 absolute refractory period (ms); second pulse is 1.5 x threshold
+    P.arp = fix(r2(1.2 + 1.3 * r(), 0.1), 1);
+    // A3 conduction
+    P.myel = r() < 0.5;
+    var d = 2 + Math.floor(r() * 11);            // 2..12 um
+    var vu = 0.5 + 2 * r();                       // 0.5..2.5 m/s
+    P.diam = P.myel ? d : null;
+    P.v = P.myel ? 6 * d : fix(vu, 2);            // m/s
+    P.lat = fix(0.3 + 0.4 * r(), 2);              // ms, stimulation delay
+    // A4 summation (mV above rest needed to fire, EPSP/IPSP sizes, decay)
+    var G = 10 + 4 * r();
+    P.G = fix(G, 2);
+    P.wA = fix(G * (0.50 + 0.12 * r()), 2);
+    P.wC = fix(G + 1 + 1.5 * r() - P.wA, 2);
+    P.wB = fix(G * (0.42 + 0.06 * r()), 2);
+    P.wI = fix(-G * (0.50 + 0.20 * r()), 2);
+    P.tau = 5; P.tI = 10;
+    // A5 two mystery drugs of different kinds
+    var i = Math.floor(r() * 4), j = Math.floor(r() * 3); if (j >= i) j++;
+    P.drugX = DRUGS[i]; P.drugY = DRUGS[j];
+    P.amp = fix(4.5 + 1.5 * r(), 2);              // mV, control EPSP
+    return P;
+  }
+
+  /* ---------------- A1: one pulse ---------------- */
+  // returns {fired, t:[], v:[]} for 0..12 ms
+  function pulse(P, s) {
+    var t = [], v = [], fired = s >= P.thr - 1e-9;
+    var ratio = s / P.thr;
+    var tsp = fired ? 1 + 0.7 + 0.9 / ratio : null;
+    for (var k = 0; k <= 240; k++) {
+      var tt = k * 0.05, vv = -65;
+      if (tt >= 1) {
+        var x = tt - 1;
+        var alpha = (x / 0.9) * Math.exp(1 - x / 0.9); // peak 1 at 0.9 ms
+        vv = -65 + 14 * Math.min(ratio, 1) * alpha;
+        if (fired) {
+          if (tt < tsp) { vv = -65 + 15 * Math.min(1, x / (tsp - 1)); }
+          else {
+            var y = tt - tsp;
+            if (y < 0.45) vv = -50 + 90 * (y / 0.45);
+            else if (y < 1.2) vv = 40 - 115 * ((y - 0.45) / 0.75);
+            else vv = -65 - 10 * Math.exp(-(y - 1.2) / 1.8);
+          }
+        }
+      }
+      t.push(fix(tt, 2)); v.push(fix(vv, 2));
+    }
+    return { fired: fired, t: t, v: v };
+  }
+
+  /* ---------------- A2: two pulses, gap in ms ---------------- */
+  function secondFires(P, gap) {
+    if (gap <= P.arp) return false;
+    return 1.5 >= 1 + 2 * Math.exp(-(gap - P.arp) / 1.5);
+  }
+  function pair(P, gap) {
+    var t = [], v = [], second = secondFires(P, gap);
+    var t1 = 1.5, t2 = 1.5 + gap;
+    function spikeAt(y) {
+      if (y < 0) return null;
+      if (y < 0.4) return -50 + 90 * (y / 0.4);
+      if (y < 1.1) return 40 - 115 * ((y - 0.4) / 0.7);
+      return -65 - 10 * Math.exp(-(y - 1.1) / 1.8);
+    }
+    for (var k = 0; k <= 320; k++) {
+      var tt = k * 0.05, vv = -65;
+      var s1 = spikeAt(tt - t1 - 0.5);
+      if (tt >= t1) vv = tt < t1 + 0.5 ? -65 + 15 * (tt - t1) / 0.5 : s1;
+      if (tt >= t2) {
+        if (second) {
+          var s2 = spikeAt(tt - t2 - 0.5);
+          vv = tt < t2 + 0.5 ? Math.max(vv, vv + 15 * (tt - t2) / 0.5) : s2;
+        } else {
+          var x = tt - t2;
+          vv = vv + 5 * (x / 0.6) * Math.exp(1 - x / 0.6);
+        }
+      }
+      t.push(fix(tt, 2)); v.push(fix(vv, 2));
+    }
+    return { second: second, t: t, v: v, t1: t1, t2: t2 };
+  }
+
+  /* ---------------- A3: arrival time (ms) at x cm along a 10 cm axon ---------------- */
+  function arrival(P, xcm) { return fix(P.lat + (10 * xcm) / P.v, 2); }
+
+  /* ---------------- A4: summation ---------------- */
+  // inputs: [{s:"A"|"B"|"C", t:ms}], withI: adds I at P.tI
+  function sumRun(P, inputs, withI) {
+    var ev = inputs.map(function (x) { return { s: x.s, t: +x.t }; });
+    if (withI) ev.push({ s: "I", t: P.tI });
+    ev.sort(function (a, b) { return a.t - b.t; });
+    var w = { A: P.wA, B: P.wB, C: P.wC, I: P.wI };
+    function V(tt) {
+      var s = 0;
+      for (var i = 0; i < ev.length; i++) if (ev[i].t <= tt + 1e-9) s += w[ev[i].s] * Math.exp(-(tt - ev[i].t) / P.tau);
+      return s;
+    }
+    var tFire = null;
+    for (var i = 0; i < ev.length; i++) { if (ev[i].s !== "I" && V(ev[i].t) >= P.G - 1e-9) { tFire = ev[i].t; break; } }
+    var t = [], v = [];
+    for (var k = 0; k <= 700; k++) {
+      var tt = k * 0.05, vv;
+      if (tFire !== null && tt >= tFire) {
+        var y = tt - tFire;
+        vv = y < 0.4 ? (P.G + (105 - P.G) * y / 0.4) : (y < 1.1 ? 105 - 115 * (y - 0.4) / 0.7 : -10 * Math.exp(-(y - 1.1) / 1.8));
+      } else vv = V(tt);
+      t.push(fix(tt, 2)); v.push(fix(-65 + vv, 2));
+    }
+    return { fired: tFire !== null, tFire: tFire, t: t, v: v };
+  }
+  // checks the rules students are given (no marking here)
+  function validInputs(inputs) {
+    var by = {};
+    for (var i = 0; i < inputs.length; i++) {
+      var x = inputs[i];
+      if (["A", "B", "C"].indexOf(x.s) < 0 || !(x.t >= 0 && x.t <= 30)) return "bad input";
+      if (Math.abs(x.t * 2 - Math.round(x.t * 2)) > 1e-6) return "times must be on the 0.5 ms grid";
+      (by[x.s] = by[x.s] || []).push(+x.t);
+    }
+    for (var s in by) { var a = by[s].sort(function (p, q) { return p - q; }); for (var k = 1; k < a.length; k++) if (a[k] - a[k - 1] < 1 - 1e-9) return "input " + s + " cannot fire twice within 1 ms"; }
+    if (inputs.length > 12) return "at most 12 inputs";
+    return "";
+  }
+
+  /* ---------------- A5: synapse with a drug ---------------- */
+  // kind: "none" or one of DRUGS; release: true/false; run: run counter for noise
+  function synapse(P, kind, release, run, seed) {
+    var r = rng(fnv(String(seed) + "|syn|" + run));
+    var a = P.amp, amp = 0, rise = 0.5, decay = 4, slow = 0;
+    if (kind === "none" || kind === "inactive") { amp = release ? a : 0; }
+    else if (kind === "agonist") { amp = release ? 1.15 * a : 0; slow = 0.65 * a; }
+    else if (kind === "antagonist") { amp = release ? 0.15 * a : 0; }
+    else if (kind === "blocker") { amp = release ? 1.4 * a : 0; decay = 12; }
+    var t = [], v = [];
+    for (var k = 0; k <= 600; k++) {
+      var tt = k * 0.05, x = tt - 2, vv = 0;
+      if (x > 0) {
+        if (amp) vv += amp * (1 - Math.exp(-x / rise)) * Math.exp(-x / decay) / 0.8;
+        if (slow) vv += slow * (1 - Math.exp(-x / 2.5));
+      }
+      vv += (r() - 0.5) * 0.3;
+      t.push(fix(tt, 2)); v.push(fix(-65 + vv, 2));
+    }
+    return { t: t, v: v };
+  }
+
+  /* one-way shuffle of option ids for Part B, seeded */
+  function shuffled(seed, tag, arr) {
+    var r = rng(fnv(String(seed) + "|" + tag)), a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)); var tmp = a[i]; a[i] = a[j]; a[j] = tmp; }
+    return a;
+  }
+
+  return { fnv: fnv, hex: hex, rng: rng, params: params, pulse: pulse, pair: pair, secondFires: secondFires,
+           arrival: arrival, sumRun: sumRun, validInputs: validInputs, synapse: synapse, shuffled: shuffled, DRUGS: DRUGS };
+})();
+
+(function () {
+  "use strict";
+
+  /* ---------------- teacher settings ----------------
+     API: the Web app URL of your Google Apps Script (ends in /exec).
+     The password, the answer key and the marking are all in the Apps Script, not here. */
+  var API = "PASTE_YOUR_WEB_APP_URL_HERE";
+  var qs = new URLSearchParams(location.search);
+  if (/^http:\/\/(localhost|127\.0\.0\.1)/.test(qs.get("api") || "")) API = qs.get("api"); // local testing only
+  var LIMIT_MIN = 30;
+  var STORE = "signalcheck-v1";
+
+  /* ---------------- state ---------------- */
+  var SEED = null, P = null, OFFSET = 0; // seed is kept in memory only, never saved
+  function fresh() {
+    return {
+      student: { name: "", roll: "" }, startedAt: 0, limitMin: LIMIT_MIN, phase: "start", seenIntro: false,
+      a1: { runs: [], ans: "" }, a2: { runs: [], ans: "" },
+      a3: { runs: [], e1: 2, e2: 8, speed: "", myel: "" },
+      a4: { cur: "a", lists: { a: [], b: [], c: [] }, last: { a: null, b: null, c: null }, runs: 0 },
+      a5: { runs: [], x: "", y: "", drug: "none", rel: true },
+      b: {}, bOrder: [], bi: 0, bStart: 0,
+      log: { away: 0, awayMs: 0, paste: 0, copy: 0 },
+      submitted: false, receipt: "", total: null, pending: null
+    };
+  }
+  var S = load() || fresh();
+  function load() { try { var s = JSON.parse(localStorage.getItem(STORE) || "null"); return s && s.a1 ? s : null; } catch (e) { return null; } }
+  function save() { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {} }
+
+  var el = document.getElementById("app-target");
+  var clockEl = document.getElementById("clock");
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function $(id) { return document.getElementById(id); }
+  function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim() || "#333"; }
+  function num(x) { var v = parseFloat(String(x).replace(",", ".")); return isFinite(v) ? v : null; }
+
+  /* ---------------- integrity log (reported to the teacher, never blocks) ---------------- */
+  var awaySince = null, quiet = false;
+  function goneAway() { if (quiet) return; if (S.phase === "hub" || S.phase === "task" || S.phase === "B") { if (awaySince === null) { awaySince = Date.now(); S.log.away++; save(); } } }
+  function cameBack() { if (awaySince !== null) { S.log.awayMs += Date.now() - awaySince; awaySince = null; save(); } }
+  document.addEventListener("visibilitychange", function () { if (document.hidden) goneAway(); else cameBack(); });
+  window.addEventListener("blur", goneAway);
+  window.addEventListener("focus", cameBack);
+  document.addEventListener("paste", function (e) { if (S.phase !== "start") { e.preventDefault(); S.log.paste++; save(); toast("Pasting is switched off in this quiz."); } });
+  ["copy", "cut"].forEach(function (k) { document.addEventListener(k, function (e) { if (S.phase === "B" || S.phase === "task") { e.preventDefault(); S.log.copy++; save(); } }); });
+  document.addEventListener("contextmenu", function (e) { if (S.phase === "B") e.preventDefault(); });
+  function toast(msg) { var t = $("toast"); if (!t) return; t.textContent = msg; t.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(function () { t.style.opacity = 0; }, 2200); }
+
+  /* ---------------- server ---------------- */
+  function api(body) {
+    if (/PASTE_YOUR/.test(API)) return Promise.reject(new Error("The quiz is not connected to its Google Sheet yet (teacher: set API in index.html)."));
+    return fetch(API, { method: "POST", body: JSON.stringify(body) }).then(function (r) { return r.json(); });
+  }
+
+  /* ---------------- clock ---------------- */
+  function msLeft() { return S.startedAt + S.limitMin * 60000 - (Date.now() + OFFSET); }
+  setInterval(tick, 500);
+  function tick() {
+    if (!S.startedAt || S.submitted || S.phase === "start") { clockEl.textContent = ""; return; }
+    var ms = Math.max(0, msLeft()), m = Math.floor(ms / 60000), s = Math.floor(ms / 1000) % 60;
+    clockEl.textContent = m + ":" + ("0" + s).slice(-2) + " left";
+    clockEl.className = "clock" + (ms < 5 * 60000 ? " low" : "");
+    if (ms <= 0 && !S.pending && SEED) submit(true);
+    if (S.phase === "B") bTick();
+  }
+
+  /* ---------------- plotting ---------------- */
+  function plot(cv, c) {
+    var dpr = window.devicePixelRatio || 1, W = cv.clientWidth || 600, H = c.h || 260;
+    cv.width = W * dpr; cv.height = H * dpr; cv.style.height = H + "px";
+    var g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var L = 52, R = 12, T = 12, B = 34, pw = W - L - R, ph = H - T - B;
+    function X(x) { return L + (x - c.xmin) / (c.xmax - c.xmin) * pw; }
+    function Y(y) { return T + (1 - (y - c.ymin) / (c.ymax - c.ymin)) * ph; }
+    g.clearRect(0, 0, W, H);
+    g.strokeStyle = css("--grid"); g.lineWidth = 1; g.font = "12px " + css("--font-num"); g.fillStyle = css("--muted");
+    (c.yt || []).forEach(function (y) { g.beginPath(); g.moveTo(L, Y(y)); g.lineTo(W - R, Y(y)); g.stroke(); g.textAlign = "right"; g.fillText(y, L - 6, Y(y) + 4); });
+    (c.xt || []).forEach(function (x) { g.textAlign = "center"; g.fillText(x, X(x), H - B + 16); });
+    g.textAlign = "left"; g.fillText(c.ylab || "", 4, T + 2); g.textAlign = "right"; g.fillText(c.xlab || "", W - R, H - 4);
+    (c.hl || []).forEach(function (h) { g.save(); g.setLineDash([6, 5]); g.strokeStyle = h.color; g.beginPath(); g.moveTo(L, Y(h.y)); g.lineTo(W - R, Y(h.y)); g.stroke(); g.restore(); if (h.label) { g.fillStyle = h.color; g.textAlign = "left"; g.fillText(h.label, L + 4, Y(h.y) - 4); } });
+    (c.vm || []).forEach(function (m) { g.fillStyle = m.color; g.beginPath(); g.moveTo(X(m.x) - 6, H - B + 2); g.lineTo(X(m.x) + 6, H - B + 2); g.lineTo(X(m.x), H - B - 8); g.fill(); if (m.label) { g.textAlign = "center"; g.fillText(m.label, X(m.x), H - B - 12); } });
+    (c.series || []).forEach(function (s) {
+      g.save(); g.strokeStyle = s.color; g.lineWidth = s.w || 2.2; if (s.dash) g.setLineDash(s.dash); g.beginPath();
+      for (var i = 0; i < s.t.length; i++) { var x = X(s.t[i]), y = Y(Math.max(c.ymin, Math.min(c.ymax, s.v[i]))); if (i) g.lineTo(x, y); else g.moveTo(x, y); }
+      g.stroke(); g.restore();
+    });
+  }
+
+  /* ---------------- page shell ---------------- */
+  function head(eyebrow, title, glance) {
+    return '<div class="bench-head"><span class="eyebrow">' + esc(eyebrow) + '</span><h2>' + esc(title) + '</h2>' + (glance ? '<div class="glance">' + glance + '</div>' : "") + '</div>';
+  }
+  function back() { return '<div class="navrow"><button class="btn2" id="back">← All tasks</button><span class="saved" id="saved"></span></div>'; }
+  function wireBack() { $("back").onclick = function () { S.phase = "hub"; save(); render(); }; }
+  function flashSaved() { var s = $("saved"); if (s) { s.textContent = "saved"; clearTimeout(flashSaved.h); flashSaved.h = setTimeout(function () { s.textContent = ""; }, 1200); } }
+  function bindNum(id, obj, key) { var i = $(id); if (!i) return; i.value = obj[key] || ""; i.oninput = function () { obj[key] = i.value.trim(); save(); flashSaved(); }; }
+
+  function render() {
+    window.scrollTo(0, 0);
+    if (S.submitted) return showDone();
+    if (S.phase === "start" || !SEED) return showStart();
+    if (!S.seenIntro) return showIntro();
+    if (S.phase === "B") return showB();
+    if (S.phase === "submit") return showSubmit();
+    if (S.phase === "task") return TASKS[S.task].show();
+    return showHub();
+  }
+
+  /* ---------------- start ---------------- */
+  function showStart() {
+    S.phase = "start";
+    var resume = S.student.roll && S.startedAt && !S.submitted;
+    el.innerHTML = '<div class="read form">' +
+      '<span class="eyebrow">Introduction to Neuroscience · make-up for Quiz 2 (Sessions 7–12)</span>' +
+      '<h2>Signal Check</h2>' +
+      '<p>You will run experiments on a model neuron and answer from what <b>you</b> measure. Every student gets a different neuron, so the numbers are yours alone.</p>' +
+      '<div class="calm"><b>30 minutes</b> from the moment you press Start. 20 marks. Marked automatically.</div>' +
+      (/PASTE_YOUR/.test(API) ? '<div class="warnbox"><b>Teacher:</b> this page is not connected to a Google Sheet yet. Paste your Apps Script web app URL into <code>API</code> in index.html.</div>' : "") +
+      (resume ? '<div class="warnbox">This browser already has a quiz in progress for roll <b>' + esc(S.student.roll) + '</b>. Enter the same details and the password to carry on. The clock has kept running.</div>' : "") +
+      '<div class="field"><label for="nm">Your name</label><input id="nm" type="text" autocomplete="name" value="' + esc(S.student.name) + '"></div>' +
+      '<div class="field"><label for="rl">Roll number</label><input id="rl" type="text" autocomplete="off" value="' + esc(S.student.roll) + '"></div>' +
+      '<div class="field"><label for="pw">Quiz password (from your teacher)</label><input id="pw" type="text" autocapitalize="none" autocorrect="off" spellcheck="false"></div>' +
+      '<label class="toggle"><input type="checkbox" id="pledge"> <span>I will work alone, without AI tools, search, or help from anyone. <small>Leaving the page, pasting and copying are recorded and sent to your teacher.</small></span></label>' +
+      '<div class="row"><button class="btn" id="go">' + (resume ? "Carry on" : "Start the clock") + '</button></div>' +
+      '<p class="fb hint" id="fb"></p>' +
+      '<p class="tiny">Use a laptop or tablet in a quiet place, with a stable internet connection. Your work is kept in this browser; do not switch browsers or devices once you start.</p></div>';
+    $("go").onclick = function () {
+      var nm = $("nm").value.trim(), rl = $("rl").value.trim(), pw = $("pw").value.trim(), fb = $("fb");
+      if (!nm || !rl) { fb.textContent = "Enter your name and roll number."; return; }
+      if (!$("pledge").checked) { fb.textContent = "Tick the box to agree to work alone."; return; }
+      if (S.student.roll && S.student.roll.toUpperCase() !== rl.toUpperCase()) S = fresh();
+      fb.className = "fb"; fb.textContent = "Connecting…"; $("go").disabled = true;
+      api({ action: "start", roll: rl, name: nm, pw: pw, ua: navigator.userAgent }).then(function (r) {
+        $("go").disabled = false;
+        if (!r.ok) { fb.className = "fb hint"; fb.textContent = r.msg || "Could not start."; return; }
+        SEED = r.seed; P = SC.params(SEED); OFFSET = r.now - Date.now();
+        S.student = { name: nm, roll: rl }; S.startedAt = r.startedAt; S.limitMin = r.limitMin || LIMIT_MIN;
+        S.phase = S._resumePhase || "hub"; delete S._resumePhase;
+        save(); render();
+      }).catch(function (e) { $("go").disabled = false; fb.className = "fb hint"; fb.textContent = "Could not reach the quiz server. Check your internet and try again. (" + e.message + ")"; });
+    };
+  }
+
+  function showIntro() {
+    el.innerHTML = '<div class="read">' +
+      '<span class="eyebrow">' + esc(S.student.name) + ' · roll ' + esc(S.student.roll) + '</span><h2>How this works</h2>' +
+      '<ol class="partlist">' +
+      '<li><b>Part A, five lab tasks (12 marks, about 20 min).</b> Run experiments on your neuron. Do them in any order and go back and forth freely. Each answer box opens once you have run enough trials.</li>' +
+      '<li><b>Part B, eight quick questions (8 marks, about 7 min).</b> One at a time, each with its own timer (45 s, or 75 s if you need to calculate). You cannot go back. Some use your own answers from Part A, so <b>finish Part A first: starting Part B locks it.</b></li>' +
+      '<li><b>Submit.</b> When the clock reaches 0:00, whatever you have done is submitted automatically.</li></ol>' +
+      '<div class="calm">Your neuron is not anyone else\'s. Copying a friend\'s numbers, or asking an AI, will not give you your answers: only your measurements will.</div>' +
+      '<p>Have paper and a calculator ready (the computer\'s calculator is fine).</p>' +
+      '<div class="row"><button class="btn" id="go">Go to the tasks</button></div></div>';
+    $("go").onclick = function () { S.seenIntro = true; S.phase = "hub"; save(); render(); };
+  }
+
+  /* ---------------- hub ---------------- */
+  function aStatus(k) {
+    var a = S[k];
+    if (k === "a1") return a.ans ? "answered" : a.runs.length + " pulses";
+    if (k === "a2") return a.ans ? "answered" : a.runs.length + " tries";
+    if (k === "a3") return (a.speed && a.myel) ? "answered" : a.runs.length + " recordings";
+    if (k === "a4") { var n = ["a", "b", "c"].filter(function (c) { return a.last[c] && a.last[c].ok; }).length; return n + " of 3 challenges met"; }
+    if (k === "a5") return (a.x && a.y) ? "answered" : a.runs.length + " recordings";
+  }
+  function showHub() {
+    S.phase = "hub"; save();
+    var cards = [["a1", "A1", "Find the threshold", "Session 9", 2], ["a2", "A2", "Find the refractory gap", "Session 9", 2], ["a3", "A3", "Measure the conduction speed", "Session 10", 3], ["a4", "A4", "Make it add up", "Session 11", 3], ["a5", "A5", "Identify two mystery drugs", "Session 12", 2]];
+    el.innerHTML = '<div class="read" style="max-width:62rem">' + head(S.student.name + " · roll " + S.student.roll, "Part A: lab tasks (12 marks)", "Run the experiment first, then answer from your own data.") +
+      '<div class="partcards">' + cards.map(function (c) {
+        return '<div class="partcard"><span class="eyebrow">' + c[1] + ' · ' + c[3] + ' · ' + c[4] + ' marks</span><h3>' + c[2] + '</h3><span class="status todo">' + aStatus(c[0]) + '</span><button class="btn2" data-t="' + c[0] + '">Open</button></div>';
+      }).join("") + '</div>' +
+      '<div class="partcard" style="margin-top:12px"><span class="eyebrow">Then</span><h3>Part B: eight quick questions (8 marks)</h3><p class="what">One at a time, timed, no going back. <b>Part A locks when you start.</b></p><button class="btn" id="toB">Start Part B</button></div></div>';
+    Array.prototype.forEach.call(el.querySelectorAll("[data-t]"), function (b) { b.onclick = function () { S.phase = "task"; S.task = b.getAttribute("data-t"); save(); render(); }; });
+    $("toB").onclick = function () {
+      var miss = ["a1", "a2", "a3", "a5"].filter(function (k) { var a = S[k]; return k === "a3" ? !(a.speed && a.myel) : k === "a5" ? !(a.x && a.y) : !a.ans; });
+      var msg = miss.length ? "You have not answered " + miss.map(function (k) { return k.toUpperCase(); }).join(", ") + ". " : "";
+      quiet = true; var yes = window.confirm(msg + "Start Part B now? You will not be able to return to Part A."); setTimeout(function () { quiet = false; }, 300);
+      if (!yes) return;
+      S.bOrder = SC.shuffled(SEED, "border", ["b1", "b2", "b3", "b4", "b5", "b6", "b7", "b8"]);
+      S.bi = 0; S.bStart = Date.now(); S.phase = "B"; save(); render();
+    };
+  }
+
+  /* ---------------- A1 threshold ---------------- */
+  var TASKS = {};
+  TASKS.a1 = { show: function () {
+    var a = S.a1;
+    el.innerHTML = head("A1 · Session 9 · 2 marks", "Find the threshold", "Below threshold, nothing. At or above it, a full spike.") +
+      '<div class="bench"><div class="card"><h3>Recording</h3><div class="plotwrap"><canvas id="cv"></canvas></div><div class="readout" id="ro">Choose a pulse strength and deliver it.</div></div>' +
+      '<div class="card"><h3>Stimulator</h3><div class="ctrl"><label for="s">Pulse strength <span class="val" id="sv"></span></label><input type="range" id="s" min="0" max="10" step="0.05"><div class="row"><button class="btn2" id="m">− 0.05</button><button class="btn2" id="p">+ 0.05</button></div></div>' +
+      '<button class="btn" id="run">Deliver pulse</button><p class="subtitle">Your pulses</p><div class="tiny" id="hist"></div>' +
+      '<p class="subtitle">Answer</p><div class="field"><label for="ans">The lowest strength that makes this neuron fire (to 0.05)</label><input id="ans" inputmode="decimal" autocomplete="off"></div><p class="tiny" id="lock"></p></div></div>' + back();
+    var s = $("s"); s.value = a.last != null ? a.last : 2;
+    function show() { $("sv").textContent = Number(s.value).toFixed(2); }
+    function hist() { $("hist").innerHTML = a.runs.slice(-12).map(function (r) { return '<span class="num">' + r.s.toFixed(2) + (r.f ? " spike" : " none") + '</span>'; }).join(" · ") || "none yet"; var ok = a.runs.length >= 3; $("ans").disabled = !ok; $("lock").textContent = ok ? "" : "Deliver at least 3 pulses to open the answer box."; }
+    function draw(tr) { plot($("cv"), { xmin: 0, xmax: 12, ymin: -80, ymax: 50, yt: [-80, -65, -40, 0, 40], xt: [0, 2, 4, 6, 8, 10, 12], ylab: "mV", xlab: "ms", vm: [{ x: 1, color: css("--stim"), label: "pulse" }], series: tr ? [{ t: tr.t, v: tr.v, color: css("--trace") }] : [] }); }
+    s.oninput = show; $("m").onclick = function () { s.value = Math.max(0, +s.value - 0.05); show(); }; $("p").onclick = function () { s.value = Math.min(10, +s.value + 0.05); show(); };
+    $("run").onclick = function () { var v = Number((+s.value).toFixed(2)), tr = SC.pulse(P, v); a.runs.push({ s: v, f: tr.fired ? 1 : 0 }); a.last = v; save(); draw(tr); $("ro").innerHTML = 'Strength <span class="num">' + v.toFixed(2) + '</span>: ' + (tr.fired ? "<b>spike</b>" : "no spike"); hist(); };
+    show(); draw(null); hist(); bindNum("ans", a, "ans"); wireBack();
+  } };
+
+  /* ---------------- A2 refractory ---------------- */
+  TASKS.a2 = { show: function () {
+    var a = S.a2;
+    el.innerHTML = head("A2 · Session 9 · 2 marks", "Find the refractory gap", "Right after a spike, the neuron cannot fire, then only with a bigger push.") +
+      '<div class="bench"><div class="card"><h3>Recording</h3><div class="plotwrap"><canvas id="cv"></canvas></div><div class="readout" id="ro">Two strong pulses (each 1.5 times this neuron\'s threshold). Choose the gap between them.</div></div>' +
+      '<div class="card"><h3>Stimulator</h3><div class="ctrl"><label for="g">Gap between pulses <span class="val" id="gv"></span></label><input type="range" id="g" min="0.5" max="8" step="0.1"><div class="row"><button class="btn2" id="m">− 0.1</button><button class="btn2" id="p">+ 0.1</button></div></div>' +
+      '<button class="btn" id="run">Deliver two pulses</button><p class="subtitle">Your tries</p><div class="tiny" id="hist"></div>' +
+      '<p class="subtitle">Answer</p><div class="field"><label for="ans">The shortest gap (ms, to 0.1) at which the second pulse gives a second spike</label><input id="ans" inputmode="decimal" autocomplete="off"></div><p class="tiny" id="lock"></p></div></div>' + back();
+    var g = $("g"); g.value = a.last != null ? a.last : 6;
+    function show() { $("gv").textContent = Number(g.value).toFixed(1) + " ms"; }
+    function hist() { $("hist").innerHTML = a.runs.slice(-12).map(function (r) { return '<span class="num">' + r.g.toFixed(1) + " ms" + (r.f ? " 2 spikes" : " 1 spike") + '</span>'; }).join(" · ") || "none yet"; var ok = a.runs.length >= 3; $("ans").disabled = !ok; $("lock").textContent = ok ? "" : "Try at least 3 gaps to open the answer box."; }
+    function draw(tr) { plot($("cv"), { xmin: 0, xmax: 16, ymin: -80, ymax: 50, yt: [-80, -65, -40, 0, 40], xt: [0, 2, 4, 6, 8, 10, 12, 14, 16], ylab: "mV", xlab: "ms", vm: tr ? [{ x: tr.t1, color: css("--stim"), label: "1" }, { x: tr.t2, color: css("--stim"), label: "2" }] : [], series: tr ? [{ t: tr.t, v: tr.v, color: css("--trace") }] : [] }); }
+    g.oninput = show; $("m").onclick = function () { g.value = Math.max(0.5, +g.value - 0.1); show(); }; $("p").onclick = function () { g.value = Math.min(8, +g.value + 0.1); show(); };
+    $("run").onclick = function () { var v = Number((+g.value).toFixed(1)), tr = SC.pair(P, v); a.runs.push({ g: v, f: tr.second ? 1 : 0 }); a.last = v; save(); draw(tr); $("ro").innerHTML = 'Gap <span class="num">' + v.toFixed(1) + ' ms</span>: ' + (tr.second ? "<b>two spikes</b>" : "only one spike"); hist(); };
+    show(); draw(null); hist(); bindNum("ans", a, "ans"); wireBack();
+  } };
+
+  /* ---------------- A3 conduction ---------------- */
+  TASKS.a3 = { show: function () {
+    var a = S.a3;
+    el.innerHTML = head("A3 · Session 10 · 3 marks", "Measure the conduction speed", "Speed = distance ÷ time. The stimulator adds a small, unknown delay before the spike sets off.") +
+      '<div class="bench"><div class="card"><h3>Axon, 10 cm long</h3><div class="plotwrap"><canvas id="cv"></canvas></div><div class="readout" id="ro">Place two recording electrodes, then stimulate at 0 cm.</div></div>' +
+      '<div class="card"><h3>Electrodes</h3><div class="ctrl"><label for="e1">Electrode 1 at <span class="val" id="v1"></span></label><input type="range" id="e1" min="0" max="10" step="0.5"></div>' +
+      '<div class="ctrl"><label for="e2">Electrode 2 at <span class="val" id="v2"></span></label><input type="range" id="e2" min="0" max="10" step="0.5"></div>' +
+      '<button class="btn" id="run">Stimulate</button><p class="subtitle">Your recordings</p><div class="tiny" id="hist"></div>' +
+      '<p class="subtitle">Answers</p><p class="tiny">1 cm per ms = 10 m/s.</p><div class="field"><label for="sp">Conduction speed (m/s)</label><input id="sp" inputmode="decimal" autocomplete="off"></div>' +
+      '<div class="field"><label>Is this axon myelinated?</label><div class="predrow"><label><input type="radio" name="my" value="yes"> yes</label><label><input type="radio" name="my" value="no"> no</label></div></div><p class="tiny" id="lock"></p></div></div>' + back();
+    var e1 = $("e1"), e2 = $("e2"); e1.value = a.e1; e2.value = a.e2;
+    var anim = null;
+    function show() { $("v1").textContent = Number(e1.value).toFixed(1) + " cm"; $("v2").textContent = Number(e2.value).toFixed(1) + " cm"; a.e1 = +e1.value; a.e2 = +e2.value; draw(-1); }
+    function draw(frac) {
+      var cv = $("cv"), dpr = window.devicePixelRatio || 1, W = cv.clientWidth || 600, H = 150; cv.width = W * dpr; cv.height = H * dpr; cv.style.height = H + "px";
+      var g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+      var L = 30, R = 30, y = 70; function X(cm) { return L + cm / 10 * (W - L - R); }
+      g.strokeStyle = css("--k"); g.lineWidth = 10; g.lineCap = "round"; g.beginPath(); g.moveTo(X(0), y); g.lineTo(X(10), y); g.stroke();
+      g.fillStyle = css("--muted"); g.font = "12px " + css("--font-num"); g.textAlign = "center";
+      for (var c = 0; c <= 10; c++) { g.fillRect(X(c) - 0.5, y + 14, 1, c % 5 ? 5 : 9); g.fillText(c, X(c), y + 36); }
+      g.fillText("cm", X(10) + 18, y + 36);
+      g.fillStyle = css("--stim"); g.fillText("stim", X(0), y - 30); g.beginPath(); g.moveTo(X(0) - 6, y - 24); g.lineTo(X(0) + 6, y - 24); g.lineTo(X(0), y - 10); g.fill();
+      [[+e1.value, "E1"], [+e2.value, "E2"]].forEach(function (p) { g.fillStyle = css("--na"); g.fillRect(X(p[0]) - 1.5, y - 34, 3, 26); g.fillText(p[1], X(p[0]), y - 40); });
+      if (frac >= 0) { g.fillStyle = css("--warn"); g.beginPath(); g.arc(X(10 * frac), y, 8, 0, 6.3); g.fill(); }
+    }
+    function hist() { $("hist").innerHTML = a.runs.slice(-8).map(function (r) { return '<span class="num">E1 ' + r.x1 + " cm: " + r.t1.toFixed(2) + " ms · E2 " + r.x2 + " cm: " + r.t2.toFixed(2) + ' ms</span>'; }).join("<br>") || "none yet"; var ok = a.runs.length >= 2; $("sp").disabled = !ok; Array.prototype.forEach.call(document.getElementsByName("my"), function (r) { r.disabled = !ok; r.checked = r.value === a.myel; }); $("lock").textContent = ok ? "" : "Make at least 2 recordings to open the answers."; }
+    e1.oninput = show; e2.oninput = show;
+    $("run").onclick = function () {
+      var x1 = +e1.value, x2 = +e2.value, t1 = SC.arrival(P, x1), t2 = SC.arrival(P, x2);
+      a.runs.push({ x1: x1, x2: x2, t1: t1, t2: t2 }); save();
+      var t0 = performance.now(); cancelAnimationFrame(anim);
+      (function step(now) { if (!$("cv") || S.task !== "a3" || S.phase !== "task") return; var f = Math.min(1, (now - t0) / 900); draw(f); if (f < 1) anim = requestAnimationFrame(step); })(t0);
+      $("ro").innerHTML = 'Spike arrived at E1 (' + x1 + ' cm) at <span class="num">' + t1.toFixed(2) + ' ms</span>, at E2 (' + x2 + ' cm) at <span class="num">' + t2.toFixed(2) + ' ms</span>.';
+      hist();
+    };
+    Array.prototype.forEach.call(document.getElementsByName("my"), function (r) { r.onchange = function () { a.myel = r.value; save(); flashSaved(); }; });
+    show(); hist(); bindNum("sp", a, "speed"); wireBack();
+  } };
+
+  /* ---------------- A4 summation ---------------- */
+  var CH = {
+    a: { t: "(a) Fire it using input B only", rule: "Use only B. One B alone is too small." },
+    b: { t: "(b) Fire it with exactly one A and one C", rule: "Exactly two inputs: one A, one C. No B." },
+    c: { t: "(c) Fire it between 10 and 16 ms, although I fires at 10 ms", rule: "Inhibitory input I fires at 10 ms (fixed). Use at most 4 inputs of your own." }
+  };
+  TASKS.a4 = { show: function () {
+    var a = S.a4;
+    el.innerHTML = head("A4 · Session 11 · 3 marks", "Make it add up", "Inputs add up if they arrive together or close in time. Inhibition pulls the other way.") +
+      '<div class="row" style="margin-bottom:8px">' + ["a", "b", "c"].map(function (k) { return '<button class="btn2" data-ch="' + k + '"' + (a.cur === k ? ' style="background:var(--accent);color:var(--bg)"' : "") + '>Challenge ' + k + (a.last[k] && a.last[k].ok ? " ✓" : "") + '</button>'; }).join("") + '</div>' +
+      '<div class="bench"><div class="card"><h3 id="cht"></h3><div class="plotwrap"><canvas id="cv"></canvas></div><div class="readout" id="ro"></div><p class="tiny" id="rule"></p></div>' +
+      '<div class="card"><h3>Your inputs</h3><div class="ctrl"><label>Synapse</label><div class="predrow">' + ["A", "B", "C"].map(function (s) { return '<label><input type="radio" name="syn" value="' + s + '"' + (s === "B" ? " checked" : "") + '> ' + s + '</label>'; }).join("") + '</div></div>' +
+      '<div class="ctrl"><label for="t">Time <span class="val" id="tv"></span></label><input type="range" id="t" min="0" max="30" step="0.5" value="5"></div>' +
+      '<div class="row"><button class="btn2" id="add">Add input</button><button class="btn2" id="clr">Clear all</button></div><p class="subtitle">On the timeline</p><div id="list" class="tiny"></div>' +
+      '<div class="row" style="margin-top:10px"><button class="btn" id="run">Run</button></div><p class="tiny">Each challenge keeps its own inputs; the last run of each is what is marked. One synapse cannot fire twice within 1 ms.</p></div></div>' + back();
+    function L() { return a.lists[a.cur]; }
+    function show() { $("tv").textContent = Number($("t").value).toFixed(1) + " ms"; }
+    function list() {
+      var arr = L().slice().sort(function (p, q) { return p.t - q.t; });
+      $("list").innerHTML = arr.map(function (x, i) { return '<span class="num">' + x.s + " @ " + x.t.toFixed(1) + ' ms</span> <button class="btn2" style="padding:2px 8px" data-rm="' + i + '">×</button>'; }).join("<br>") || "no inputs yet";
+      Array.prototype.forEach.call(el.querySelectorAll("[data-rm]"), function (b) { b.onclick = function () { var x = arr[+b.getAttribute("data-rm")]; a.lists[a.cur].splice(a.lists[a.cur].indexOf(x), 1); save(); list(); }; });
+    }
+    function draw(r) {
+      var hl = [{ y: -65 + P.G, color: css("--warn"), label: "threshold" }], vm = L().map(function (x) { return { x: x.t, color: css("--stim"), label: x.s }; });
+      if (a.cur === "c") vm.push({ x: P.tI, color: css("--warn"), label: "I" });
+      plot($("cv"), { xmin: 0, xmax: 35, ymin: -80, ymax: 45, yt: [-80, -65, -40, 0, 40], xt: [0, 5, 10, 15, 20, 25, 30, 35], ylab: "mV", xlab: "ms", hl: hl, vm: vm, series: r ? [{ t: r.t, v: r.v, color: css("--trace") }] : [] });
+    }
+    function head2() {
+      $("cht").textContent = CH[a.cur].t; $("rule").textContent = CH[a.cur].rule;
+      var l = a.last[a.cur]; $("ro").innerHTML = l ? (l.fired ? "Last run: <b>fired at " + l.tFire + " ms</b>" : "Last run: did not fire") + (l.msg ? " · " + esc(l.msg) : "") : "Add inputs, then Run.";
+    }
+    Array.prototype.forEach.call(el.querySelectorAll("[data-ch]"), function (b) { b.onclick = function () { a.cur = b.getAttribute("data-ch"); save(); render(); }; });
+    $("t").oninput = show;
+    $("add").onclick = function () {
+      var s = (el.querySelector('input[name=syn]:checked') || {}).value || "B", t = Number((+$("t").value).toFixed(1));
+      var trial = L().concat([{ s: s, t: t }]), bad = SC.validInputs(trial);
+      if (bad) { toast(bad.charAt(0).toUpperCase() + bad.slice(1) + "."); return; }
+      L().push({ s: s, t: t }); save(); list(); draw(null);
+    };
+    $("clr").onclick = function () { a.lists[a.cur] = []; save(); list(); draw(null); };
+    $("run").onclick = function () {
+      var r = SC.sumRun(P, L(), a.cur === "c"), msg = "", ok = r.fired;
+      var nA = L().filter(function (x) { return x.s === "A"; }).length, nC = L().filter(function (x) { return x.s === "C"; }).length, nB = L().filter(function (x) { return x.s === "B"; }).length;
+      if (a.cur === "a" && (nA || nC)) { ok = false; msg = "uses A or C"; }
+      if (a.cur === "b" && !(nA === 1 && nC === 1 && nB === 0)) { ok = false; msg = "needs exactly one A and one C"; }
+      if (a.cur === "c" && L().length > 4) { ok = false; msg = "more than 4 inputs"; }
+      if (a.cur === "c" && r.fired && (r.tFire < 10 || r.tFire > 16)) { ok = false; msg = "fired outside 10–16 ms"; }
+      a.runs++; a.last[a.cur] = { fired: r.fired, tFire: r.tFire, ok: ok, msg: msg }; save(); draw(r); head2();
+      var btn = el.querySelector('[data-ch="' + a.cur + '"]'); btn.textContent = "Challenge " + a.cur + (ok ? " ✓" : "");
+    };
+    show(); list(); draw(null); head2(); wireBack();
+  } };
+
+  /* ---------------- A5 drugs ---------------- */
+  var DRUGNAME = { agonist: "agonist", antagonist: "antagonist (receptor blocker)", blocker: "reuptake blocker", inactive: "no effect" };
+  TASKS.a5 = { show: function () {
+    var a = S.a5;
+    el.innerHTML = head("A5 · Session 12 · 2 marks", "Identify two mystery drugs", "Drugs copy the key, block the lock, or keep the key in the lock longer.") +
+      '<div class="bench"><div class="card"><h3>Postsynaptic recording</h3><div class="plotwrap"><canvas id="cv"></canvas></div><div class="legend"><span><span class="sw" style="background:var(--trace)"></span>this recording</span><span><span class="sw" style="background:var(--ghost)"></span>previous recording</span></div><div class="readout" id="ro">Choose a drug and whether the presynaptic neuron releases transmitter, then record.</div></div>' +
+      '<div class="card"><h3>Bench</h3><div class="ctrl"><label>Drug in the bath</label><div class="predrow">' + [["none", "none"], ["X", "drug X"], ["Y", "drug Y"]].map(function (d) { return '<label><input type="radio" name="dr" value="' + d[0] + '"' + (a.drug === d[0] ? " checked" : "") + '> ' + d[1] + '</label>'; }).join("") + '</div></div>' +
+      '<div class="ctrl"><label>Presynaptic neuron</label><div class="predrow"><label><input type="radio" name="rel" value="1"' + (a.rel ? " checked" : "") + '> releases transmitter</label><label><input type="radio" name="rel" value="0"' + (!a.rel ? " checked" : "") + '> silent (no release)</label></div></div>' +
+      '<button class="btn" id="run">Record 30 ms</button><p class="subtitle">Your recordings</p><div class="tiny" id="hist"></div>' +
+      '<p class="subtitle">Answers</p>' + ["x", "y"].map(function (k) { return '<div class="field"><label for="d' + k + '">Drug ' + k.toUpperCase() + ' is</label><select id="d' + k + '" class="numin"><option value="">choose…</option>' + SC.DRUGS.map(function (d) { return '<option value="' + d + '">' + DRUGNAME[d] + '</option>'; }).join("") + '</select></div>'; }).join("") + '<p class="tiny" id="lock"></p></div></div>' + back();
+    var prev = null;
+    function draw(tr) { var ser = []; if (prev) ser.push({ t: prev.t, v: prev.v, color: css("--ghost"), w: 1.6 }); if (tr) ser.push({ t: tr.t, v: tr.v, color: css("--trace") }); plot($("cv"), { xmin: 0, xmax: 30, ymin: -67, ymax: -53, yt: [-66, -64, -62, -60, -58, -56, -54], xt: [0, 5, 10, 15, 20, 25, 30], ylab: "mV", xlab: "ms", vm: [{ x: 2, color: css("--stim"), label: "spike arrives" }], series: ser }); }
+    function hist() { $("hist").innerHTML = a.runs.slice(-10).map(function (r) { return '<span class="num">' + (r.d === "none" ? "no drug" : "drug " + r.d) + ", " + (r.rel ? "release" : "no release") + '</span>'; }).join(" · ") || "none yet"; var ok = a.runs.length >= 4; $("dx").disabled = !ok; $("dy").disabled = !ok; $("lock").textContent = ok ? "" : "Make at least 4 recordings to open the answers."; }
+    $("run").onclick = function () {
+      a.drug = (el.querySelector('input[name=dr]:checked') || {}).value || "none"; a.rel = ((el.querySelector('input[name=rel]:checked') || {}).value || "1") === "1";
+      var kind = a.drug === "none" ? "none" : (a.drug === "X" ? P.drugX : P.drugY);
+      var tr = SC.synapse(P, kind, a.rel, a.runs.length + 1, SEED);
+      a.runs.push({ d: a.drug, rel: a.rel ? 1 : 0 }); save(); draw(tr); prev = tr;
+      $("ro").textContent = (a.drug === "none" ? "No drug" : "Drug " + a.drug) + ", " + (a.rel ? "transmitter released" : "no release") + "."; hist();
+    };
+    ["x", "y"].forEach(function (k) { var s = $("d" + k); s.value = a[k] || ""; s.onchange = function () { a[k] = s.value; save(); flashSaved(); }; });
+    draw(null); hist(); wireBack();
+  } };
+
+  /* ---------------- Part B ---------------- */
+  function fmt(x, d) { var v = num(x); return v == null ? null : String(Number(v.toFixed(d))); }
+  function bItems() {
+    var thr = fmt(S.a1.ans, 2), v = fmt(S.a3.speed, 2), g = fmt(S.a2.ans, 1);
+    var vUse = v || "1", gUse = g || "4";
+    return {
+      b1: { s: 45, q: "In Task A1 you found a threshold of " + (thr || "(no answer)") + ". Now a toxin blocks half of this neuron's sodium doors. The weakest pulse that makes it fire is now:",
+        o: { t6: "It can never fire again, whatever the pulse", f8: "Lower than before", g8: "Higher than before", v2: "The same: the threshold depends only on the pulse" } },
+      b2: { s: 75, n: "ms", q: (v ? "In Task A3 you measured a speed of " + v + " m/s." : "You gave no speed in Task A3, so use " + vUse + " m/s.") + " At that speed, how many milliseconds would the spike take to travel 50 cm (about the length of an arm)?" },
+      b3: { s: 45, q: "A neuron runs out of ATP (energy). What happens?",
+        o: { j5: "Spikes get bigger, because sodium builds up outside", f3: "Nothing: keeping the resting voltage costs no energy", z3: "The membrane instantly lets all ions through", q1: "The sodium–potassium pump stops, the gradients slowly run down, and the neuron loses its voltage" } },
+      b4: { s: 45, q: "In multiple sclerosis, myelin is damaged. What happens to spikes in those axons?",
+        o: { c5: "They travel faster, because the axon is thinner", g6: "They travel more slowly, or are blocked", s8: "Nothing changes: myelin only protects the axon from injury", k9: "They become larger" } },
+      b5: { s: 45, q: "In Task A4 (c), input I at 10 ms made the neuron harder to fire. Why?",
+        o: { s3: "It makes the neuron refractory for 10 ms", b9: "It uses up the neuron's sodium", u7: "It causes an IPSP that pulls the voltage away from threshold", m9: "It stops A, B and C from releasing transmitter" } },
+      b6: { s: 45, q: "Cocaine blocks the reuptake of dopamine. Which kind of result from Task A5 would cocaine look most like?",
+        o: { e5: "A tiny response with release", n8: "A bigger, longer response with release, and nothing without release", b2: "A response even when no transmitter is released", h2: "No change from the recording without a drug" } },
+      b7: { s: 45, q: "Compare glutamate acting on an ion-channel receptor with dopamine acting on a G-protein-coupled receptor.",
+        o: { z2: "Both take the same time; only the transmitter differs", a8: "G-protein receptors cannot change what the cell does", c7: "The ion-channel effect is fast and brief; the G-protein effect is slower, longer and amplified", n4: "The G-protein effect is faster, because it skips the channel" } },
+      b8: { s: 75, n: "spikes per second", q: (g ? "In Task A2 you found that a second spike needs a gap of at least " + g + " ms." : "You gave no gap in Task A2, so use " + gUse + " ms.") + " If this neuron fired one spike every " + (g || gUse) + " ms, how many spikes per second would that be?" }
+    };
+  }
+  var BI = null;
+  function showB() {
+    BI = bItems();
+    if (S.bi >= S.bOrder.length) { S.phase = "submit"; save(); return submit(false); }
+    var id = S.bOrder[S.bi], it = BI[id], rec = S.b[id] = S.b[id] || { ans: "", ms: 0 };
+    var opts = it.o ? SC.shuffled(SEED, "opt" + id, Object.keys(it.o)) : null;
+    el.innerHTML = '<div class="read noselect">' + '<span class="eyebrow">Part B · question ' + (S.bi + 1) + ' of 8 · 1 mark</span>' +
+      '<div class="timebar"><div id="bar"></div></div><div class="tiny" id="bt"></div>' +
+      '<div class="mcq"><p>' + esc(it.q) + '</p>' +
+      (opts ? opts.map(function (k) { return '<label><input type="radio" name="bo" value="' + k + '"' + (rec.ans === k ? " checked" : "") + '> <span>' + esc(it.o[k]) + '</span></label>'; }).join("")
+            : '<div class="field"><div class="inrow"><input id="bn" inputmode="decimal" autocomplete="off" value="' + esc(rec.ans) + '"> <span>' + esc(it.n) + '</span></div></div>') +
+      '</div><div class="row"><button class="btn" id="next">' + (S.bi === 7 ? "Finish and submit" : "Next question") + '</button></div>' +
+      '<p class="tiny">You cannot come back to this question.</p></div>';
+    if (opts) Array.prototype.forEach.call(document.getElementsByName("bo"), function (r) { r.onchange = function () { rec.ans = r.value; save(); }; });
+    else { var bn = $("bn"); bn.oninput = function () { rec.ans = bn.value.trim(); save(); }; bn.focus(); }
+    $("next").onclick = nextB;
+    bTick();
+  }
+  function nextB() {
+    var id = S.bOrder[S.bi]; if (!id) return;
+    S.b[id].ms = Date.now() - S.bStart; S.bi++; S.bStart = Date.now(); save(); render();
+  }
+  function bTick() {
+    if (S.phase !== "B" || !BI) return;
+    var id = S.bOrder[S.bi], it = BI[id]; if (!it) return;
+    var left = it.s * 1000 - (Date.now() - S.bStart), bar = $("bar"), bt = $("bt");
+    if (bar) { bar.style.width = Math.max(0, 100 * left / (it.s * 1000)) + "%"; bar.className = left < 10000 ? "low" : ""; }
+    if (bt) bt.textContent = Math.max(0, Math.ceil(left / 1000)) + " s left for this question";
+    if (left <= 0) nextB();
+  }
+
+  /* ---------------- submit ---------------- */
+  function payload(auto) {
+    return { action: "submit", roll: S.student.roll, name: S.student.name, auto: !!auto,
+      a1: S.a1, a2: S.a2, a3: { speed: S.a3.speed, myel: S.a3.myel, runs: S.a3.runs },
+      a4: { a: S.a4.lists.a, b: S.a4.lists.b, c: S.a4.lists.c, runs: S.a4.runs },
+      a5: { x: S.a5.x, y: S.a5.y, runs: S.a5.runs }, b: S.b,
+      log: { away: S.log.away, awayMs: S.log.awayMs, paste: S.log.paste, copy: S.log.copy, ua: navigator.userAgent, clientMin: ((Date.now() + OFFSET - S.startedAt) / 60000).toFixed(1) } };
+  }
+  function submit(auto) {
+    cameBack();
+    S.pending = payload(auto); S.phase = "submit"; save(); showSubmit();
+  }
+  function showSubmit() {
+    if (!S.pending) S.pending = payload(false);
+    el.innerHTML = '<div class="read"><h2>Submitting…</h2><p id="sm">Sending your answers to your teacher\'s sheet.</p><div class="row" id="btns"></div></div>';
+    api(S.pending).then(function (r) {
+      if (!r.ok) throw new Error(r.msg || "not accepted");
+      S.submitted = true; S.receipt = r.receipt; S.total = r.total != null ? r.total : null; S.pending = null; save(); showDone();
+    }).catch(function (e) {
+      $("sm").innerHTML = '<b>Not sent yet.</b> ' + esc(e.message) + '. Your answers are safe in this browser. Check your internet and try again. If it still fails, download the backup file and email it to your teacher straight away.';
+      $("btns").innerHTML = '<button class="btn" id="retry">Try again</button><button class="btn2" id="dl">Download backup file</button>';
+      $("retry").onclick = showSubmit;
+      $("dl").onclick = function () { quiet = true; setTimeout(function () { quiet = false; }, 3000); var b = new Blob([JSON.stringify(S.pending)], { type: "application/json" }), u = URL.createObjectURL(b), x = document.createElement("a"); x.href = u; x.download = "signalcheck_" + S.student.roll + ".json"; document.body.appendChild(x); x.click(); x.remove(); };
+    });
+  }
+  function showDone() {
+    el.innerHTML = '<div class="read"><span class="eyebrow">' + esc(S.student.name) + ' · roll ' + esc(S.student.roll) + '</span><h2>Submitted</h2>' +
+      '<div class="calm">Your teacher has your answers. Receipt: <b class="num">' + esc(S.receipt) + '</b> (keep a note of it).</div>' +
+      (S.total != null ? '<p>Your score: <b>' + S.total + ' / 20</b>.</p>' : '<p>Your score will come from your teacher.</p>') + '<p>You can close this tab.</p></div>';
+  }
+
+  /* ---------------- boot ---------------- */
+  if (S.startedAt && !S.submitted && S.phase !== "start") { S._resumePhase = S.phase; S.phase = "start"; }
+  render();
+})();
+
+</script>
+</body>
+</html>
